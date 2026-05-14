@@ -4,148 +4,230 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Adaptador de Imágenes - Chaco Emprende</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
     <style>
         body {
             font-family: Arial, sans-serif;
             background-color: #f4f4f9;
             color: #333;
-            max-width: 600px;
+            max-width: 800px;
             margin: 0 auto;
             padding: 20px;
             text-align: center;
         }
         .container {
             background-color: #fff;
-            padding: 30px;
+            padding: 20px;
             border-radius: 10px;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
         }
-        h1 { color: #2c3e50; font-size: 24px; }
-        p { color: #666; margin-bottom: 20px; }
-        input[type="file"] {
-            display: none;
+        h1 { color: #2c3e50; font-size: 24px; margin-bottom: 5px; }
+        p { color: #666; margin-bottom: 20px; font-size: 14px; }
+        
+        .step {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
         }
+        .step h3 { margin-top: 0; color: #34495e; font-size: 16px; }
+
+        input[type="file"] { display: none; }
         .file-label {
             display: inline-block;
             background-color: #3498db;
             color: white;
-            padding: 12px 20px;
+            padding: 10px 20px;
             border-radius: 5px;
             cursor: pointer;
             font-weight: bold;
-            margin-bottom: 20px;
             transition: background 0.3s;
         }
         .file-label:hover { background-color: #2980b9; }
+
         .buttons-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             gap: 10px;
-            margin-top: 20px;
         }
-        button {
+        .format-btn {
+            background-color: #ecf0f1;
+            color: #2c3e50;
+            border: 2px solid #bdc3c7;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .format-btn:hover:not(:disabled) { border-color: #3498db; }
+        .format-btn.active {
+            background-color: #e8f4f8;
+            border-color: #3498db;
+            color: #2980b9;
+        }
+        .format-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .editor-container {
+            width: 100%;
+            max-height: 400px;
+            margin: 15px 0;
+            display: none; /* Se oculta hasta subir foto */
+        }
+        img#image-workspace {
+            display: block;
+            max-width: 100%;
+        }
+
+        .download-btn {
             background-color: #2ecc71;
             color: white;
             border: none;
-            padding: 12px 15px;
+            padding: 15px 30px;
             border-radius: 5px;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 18px;
             font-weight: bold;
             transition: background 0.3s;
+            display: none; /* Se oculta hasta elegir formato */
+            width: 100%;
         }
-        button:hover { background-color: #27ae60; }
-        button:disabled {
-            background-color: #bdc3c7;
-            cursor: not-allowed;
-        }
-        #preview {
-            max-width: 100%;
-            max-height: 200px;
-            margin-top: 15px;
-            border-radius: 5px;
-            display: none;
-        }
+        .download-btn:hover { background-color: #27ae60; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <h1>Adaptador de Imágenes</h1>
-    <p>Sube tu foto y elige el formato. El Logo se bajará en <b>PNG</b> y los demás en <b>JPG</b>.</p>
+    <p>Prepara tus fotos para Chaco Emprende con las medidas exactas.</p>
 
-    <label class="file-label">
-        1. Subir Imagen
-        <input type="file" id="imageInput" accept="image/*">
-    </label>
-    <br>
-    <img id="preview" alt="Vista previa">
-
-    <div class="buttons-grid">
-        <button class="action-btn" disabled onclick="procesarImagen(300, 300, 'Logo')">Logo (PNG - 300x300)</button>
-        <button class="action-btn" disabled onclick="procesarImagen(800, 800, 'Producto')">Producto (JPG - 800x800)</button>
-        <button class="action-btn" disabled onclick="procesarImagen(1200, 240, 'Cabecera')">Cabecera (JPG - 1200x240)</button>
-        <button class="action-btn" disabled onclick="procesarImagen(1200, 400, 'Banner_Seccion')">Banner Sección (1200x400)</button>
-        <button class="action-btn" disabled onclick="procesarImagen(2400, 300, 'Banner_PC')">Banner PC (2400x300)</button>
-        <button class="action-btn" disabled onclick="procesarImagen(540, 146, 'Banner_Movil')">Banner Móvil (540x146)</button>
+    <div class="step">
+        <h3>1. Selecciona tu foto</h3>
+        <label class="file-label">
+            Subir Imagen
+            <input type="file" id="imageInput" accept="image/*">
+        </label>
     </div>
+
+    <div class="step" id="step2">
+        <h3>2. ¿Qué necesitas generar?</h3>
+        <div class="buttons-grid">
+            <button class="format-btn" disabled onclick="setFormat(300, 300, 'Logo', this)">Logo (PNG)</button>
+            <button class="format-btn" disabled onclick="setFormat(800, 800, 'Producto', this)">Producto (JPG)</button>
+            <button class="format-btn" disabled onclick="setFormat(1200, 240, 'Cabecera', this)">Cabecera (JPG)</button>
+            <button class="format-btn" disabled onclick="setFormat(1200, 400, 'Banner_Seccion', this)">Banner Sección</button>
+            <button class="format-btn" disabled onclick="setFormat(2400, 300, 'Banner_PC', this)">Banner PC</button>
+            <button class="format-btn" disabled onclick="setFormat(540, 146, 'Banner_Movil', this)">Banner Móvil</button>
+        </div>
+    </div>
+
+    <div class="step editor-container" id="editorContainer">
+        <h3>3. Arrastra y ajusta la imagen</h3>
+        <p style="font-size: 12px; margin-top:-10px;">(Usa el mouse o los dedos para mover o hacer zoom)</p>
+        <div>
+            <img id="image-workspace" src="" alt="Área de trabajo">
+        </div>
+    </div>
+
+    <button class="download-btn" id="downloadBtn" onclick="descargarImagen()">Descargar Imagen Lista</button>
+
 </div>
 
 <script>
-    let imgOriginal = new Image();
     const imageInput = document.getElementById('imageInput');
-    const preview = document.getElementById('preview');
-    const actionBtns = document.querySelectorAll('.action-btn');
+    const imageWorkspace = document.getElementById('image-workspace');
+    const editorContainer = document.getElementById('editorContainer');
+    const formatBtns = document.querySelectorAll('.format-btn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    
+    let cropper;
+    let targetWidth, targetHeight, targetName;
+    let isPngFormat = false;
 
+    // Cuando el usuario sube una imagen
     imageInput.addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (file) {
             const reader = new FileReader();
             reader.onload = function(event) {
-                imgOriginal.src = event.target.result;
-                preview.src = event.target.result;
-                preview.style.display = 'inline-block';
-                actionBtns.forEach(btn => btn.disabled = false);
+                imageWorkspace.src = event.target.result;
+                editorContainer.style.display = 'block'; // Mostrar editor
+                
+                // Habilitar botones de formato
+                formatBtns.forEach(btn => {
+                    btn.disabled = false;
+                    btn.classList.remove('active');
+                });
+                downloadBtn.style.display = 'none'; // Ocultar descargar hasta que elijan formato
+                
+                // Destruir cropper anterior si existe
+                if (cropper) { cropper.destroy(); }
             }
             reader.readAsDataURL(file);
         }
     });
 
-    function procesarImagen(width, height, nombre) {
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
+    // Cuando el usuario elige un formato (Logo, Banner, etc.)
+    function setFormat(w, h, name, btnElement) {
+        targetWidth = w;
+        targetHeight = h;
+        targetName = name;
+        isPngFormat = (name === 'Logo');
 
-        // Solo ponemos fondo blanco si NO es el logo, para que el logo pueda conservar transparencia
-        if (nombre !== 'Logo') {
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, width, height);
-        }
+        // Resaltar botón activo
+        formatBtns.forEach(btn => btn.classList.remove('active'));
+        btnElement.classList.add('active');
 
-        const scale = Math.max(width / imgOriginal.width, height / imgOriginal.height);
-        const scaledWidth = imgOriginal.width * scale;
-        const scaledHeight = imgOriginal.height * scale;
-        const dx = (width - scaledWidth) / 2;
-        const dy = (height - scaledHeight) / 2;
-
-        ctx.drawImage(imgOriginal, dx, dy, scaledWidth, scaledHeight);
-
-        // Lógica de formato dinámico
-        let mimeType = 'image/jpeg';
-        let extension = 'jpg';
-        let calidad = 0.85;
-
-        if (nombre === 'Logo') {
-            mimeType = 'image/png';
-            extension = 'png';
-            calidad = undefined; // PNG no usa parámetro de calidad en toDataURL
-        }
-
-        const dataUrl = canvas.toDataURL(mimeType, calidad);
+        // Configurar e iniciar Cropper
+        if (cropper) { cropper.destroy(); }
         
+        cropper = new Cropper(imageWorkspace, {
+            aspectRatio: targetWidth / targetHeight, // Fija la proporción correcta
+            viewMode: 1, // Evita que la caja de recorte se salga de la imagen
+            dragMode: 'move', // Permite arrastrar la imagen
+            autoCropArea: 0.9, // La caja ocupa el 90% del espacio al inicio
+            cropBoxResizable: false, // Bloquea la caja, el usuario solo mueve la foto
+            toggleDragModeOnDblclick: false,
+        });
+
+        // Mostrar botón de descarga
+        downloadBtn.style.display = 'block';
+        downloadBtn.innerText = `Descargar ${name} (${isPngFormat ? 'PNG' : 'JPG'})`;
+    }
+
+    // Cuando el usuario presiona "Descargar"
+    function descargarImagen() {
+        if (!cropper) return;
+
+        // Opciones de exportación
+        const exportOptions = {
+            width: targetWidth,
+            height: targetHeight,
+            imageSmoothingEnabled: true,
+            imageSmoothingQuality: 'high',
+        };
+
+        // Si NO es logo (PNG), rellenar fondos transparentes con blanco
+        if (!isPngFormat) {
+            exportOptions.fillColor = '#ffffff';
+        }
+
+        // Obtener el lienzo recortado a la medida exacta
+        const canvas = cropper.getCroppedCanvas(exportOptions);
+
+        // Convertir al formato correspondiente (Logo = PNG, Resto = JPG < 1MB)
+        const mimeType = isPngFormat ? 'image/png' : 'image/jpeg';
+        const quality = isPngFormat ? undefined : 0.85;
+        const extension = isPngFormat ? 'png' : 'jpg';
+
+        const dataUrl = canvas.toDataURL(mimeType, quality);
+        
+        // Ejecutar descarga
         const link = document.createElement('a');
-        link.download = `${nombre}_ChacoEmprende.${extension}`;
+        link.download = `${targetName}_ChacoEmprende.${extension}`;
         link.href = dataUrl;
         link.click();
     }
@@ -153,7 +235,4 @@
 
 </body>
 </html>
-</script>
 
-</body>
-</html>

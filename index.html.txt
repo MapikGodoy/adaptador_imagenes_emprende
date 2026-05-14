@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptador de Imágenes - Chaco Emprende</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2c3e50; font-size: 24px; }
+        p { color: #666; margin-bottom: 20px; }
+        input[type="file"] {
+            display: none;
+        }
+        .file-label {
+            display: inline-block;
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+            transition: background 0.3s;
+        }
+        .file-label:hover { background-color: #2980b9; }
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #27ae60; }
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        #preview {
+            max-width: 100%;
+            max-height: 200px;
+            margin-top: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Adaptador de Imágenes</h1>
+    <p>Sube tu foto y elige el formato que necesitas. Se descargará lista para Chaco Emprende.</p>
+
+    <label class="file-label">
+        1. Subir Imagen
+        <input type="file" id="imageInput" accept="image/*">
+    </label>
+    <br>
+    <img id="preview" alt="Vista previa">
+
+    <div class="buttons-grid">
+        <button class="action-btn" disabled onclick="procesarImagen(300, 300, 'Logo')">Logo (300x300)</button>
+        <button class="action-btn" disabled onclick="procesarImagen(800, 800, 'Producto')">Producto (800x800)</button>
+        <button class="action-btn" disabled onclick="procesarImagen(1200, 240, 'Cabecera')">Cabecera (1200x240)</button>
+        <button class="action-btn" disabled onclick="procesarImagen(1200, 400, 'Banner_Seccion')">Banner Sección (1200x400)</button>
+        <button class="action-btn" disabled onclick="procesarImagen(2400, 300, 'Banner_PC')">Banner PC (2400x300)</button>
+        <button class="action-btn" disabled onclick="procesarImagen(540, 146, 'Banner_Movil')">Banner Móvil (540x146)</button>
+    </div>
+</div>
+
+<script>
+    let imgOriginal = new Image();
+    const imageInput = document.getElementById('imageInput');
+    const preview = document.getElementById('preview');
+    const actionBtns = document.querySelectorAll('.action-btn');
+
+    imageInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                imgOriginal.src = event.target.result;
+                preview.src = event.target.result;
+                preview.style.display = 'inline-block';
+                // Habilitar botones
+                actionBtns.forEach(btn => btn.disabled = false);
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    function procesarImagen(width, height, nombre) {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        // Fondo blanco (para evitar fondos negros si suben un PNG transparente)
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+
+        // Lógica de centrado y recorte (Cover) para no deformar la imagen
+        const scale = Math.max(width / imgOriginal.width, height / imgOriginal.height);
+        const scaledWidth = imgOriginal.width * scale;
+        const scaledHeight = imgOriginal.height * scale;
+        const dx = (width - scaledWidth) / 2;
+        const dy = (height - scaledHeight) / 2;
+
+        ctx.drawImage(imgOriginal, dx, dy, scaledWidth, scaledHeight);
+
+        // Exportar como JPG con calidad 0.85 para asegurar que pese menos de 1MB
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        
+        // Descargar automáticamente
+        const link = document.createElement('a');
+        link.download = `${nombre}_ChacoEmprende.jpg`;
+        link.href = dataUrl;
+        link.click();
+    }
+</script>
+
+</body>
+</html>

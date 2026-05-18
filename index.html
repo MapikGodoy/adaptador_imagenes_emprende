@@ -73,14 +73,26 @@
 
         .editor-container {
             width: 100%;
-            max-height: 400px;
             margin: 15px 0;
             display: none; /* Se oculta hasta subir foto */
+        }
+        
+        /* --- ESTE ES EL CAMBIO PRINCIPAL --- */
+        /* Contenedor estricto para forzar altura y mantener el botón visible */
+        .image-workspace-container {
+            width: 100%;
+            max-height: 300px; /* Altura máxima estricta para el editor */
+            overflow: hidden; /* Enmascara cualquier exceso de altura de cropper.js */
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f0f0f0;
         }
         img#image-workspace {
             display: block;
             max-width: 100%;
+            /* height:auto será gestionado por cropper.js */
         }
+        /* ------------------------------------- */
 
         .download-btn {
             background-color: #2ecc71;
@@ -127,8 +139,7 @@
     <div class="step editor-container" id="editorContainer">
         <h3>3. Arrastra y ajusta la imagen</h3>
         <p style="font-size: 12px; margin-top:-10px;">(Usa el mouse o los dedos para mover o hacer zoom)</p>
-        <div>
-            <img id="image-workspace" src="" alt="Área de trabajo">
+        <div class="image-workspace-container"> <img id="image-workspace" src="" alt="Área de trabajo">
         </div>
     </div>
 
@@ -235,4 +246,3 @@
 
 </body>
 </html>
-
